@@ -5185,8 +5185,16 @@ mod rejection_body_expression {
 	}
 
 	async fn reject(kind: RequestGuardKind, expression: &str) -> (StatusCode, HeaderMap, Bytes) {
+		reject_as(None, kind, expression).await
+	}
+
+	async fn reject_as(
+		name: Option<&str>,
+		kind: RequestGuardKind,
+		expression: &str,
+	) -> (StatusCode, HeaderMap, Bytes) {
 		let guard = RequestGuard {
-			name: None,
+			name: name.map(strng::new),
 			rejection: rejection(expression),
 			scope: default_content_scope(),
 			kind,
@@ -5285,6 +5293,62 @@ mod rejection_body_expression {
 	}
 
 	#[tokio::test]
+	async fn request_expression_reads_guard_name() {
+		let expression = r#"{"guard": guardrails[0].guard, "name": guardrails[0].name}"#;
+		let (status, _, body) = reject_as(Some("block-ssn"), ssn_guard(), expression).await;
+		assert_eq!(status, StatusCode::FORBIDDEN);
+		assert_eq!(
+			serde_json::from_slice::<Value>(&body).unwrap(),
+			json!({"guard": "regex", "name": "block-ssn"})
+		);
+
+		let (_, _, body) = reject(ssn_guard(), r#"{"named": has(guardrails[0].name)}"#).await;
+		assert_eq!(
+			serde_json::from_slice::<Value>(&body).unwrap(),
+			json!({"named": false}),
+			"an unnamed guard has no name key"
+		);
+	}
+
+	#[tokio::test]
+	async fn response_expression_reads_guard_name() {
+		let guard = ResponseGuard {
+			name: Some(strng::new("block-secret")),
+			rejection: rejection(r#"{"phase": guardrails[0].phase, "name": guardrails[0].name}"#),
+			scope: default_response_scope(),
+			kind: ResponseGuardKind::Regex(RegexRules {
+				action: Action::Reject,
+				rules: vec![RegexRule::Regex {
+					pattern: regex::Regex::new("SECRET").unwrap(),
+				}]
+				.into(),
+			}),
+		};
+		let mut resp = TextResponse {
+			content: "the word is SECRET".to_string(),
+		};
+		let (action, response) = Policy::apply_single_response_guard(
+			&guard,
+			&mut resp,
+			&HeaderMap::new(),
+			&crate::test_helpers::policy_client(),
+			webhook::EvaluationContext::response(None, None),
+			None,
+			false,
+		)
+		.await
+		.unwrap();
+		assert_eq!(action, GuardrailAction::Reject);
+		let (parts, body) = response.unwrap().into_parts();
+		assert_eq!(parts.status, StatusCode::FORBIDDEN);
+		let body = body.collect().await.unwrap().to_bytes();
+		assert_eq!(
+			serde_json::from_slice::<Value>(&body).unwrap(),
+			json!({"phase": "response", "name": "block-secret"})
+		);
+	}
+
+	#[tokio::test]
 	async fn broken_expression_still_rejects() {
 		let (status, _, body) = reject(ssn_guard(), "guardrails[0].missing").await;
 		assert_eq!(status, StatusCode::FORBIDDEN);
@@ -5292,7 +5356,7 @@ mod rejection_body_expression {
 	}
 }
 
-fn named_regex_request_guard(name: Option<&str>, pattern: &str) -> RequestGuard {
+fn audit_regex_request_guard(name: Option<&str>, pattern: &str) -> RequestGuard {
 	RequestGuard {
 		name: name.map(strng::new),
 		rejection: Default::default(),
@@ -5314,9 +5378,9 @@ async fn request_guard_names_are_recorded_and_kept_apart_when_merged() {
 	let guard = PromptGuard {
 		streaming: Default::default(),
 		request: vec![
-			named_regex_request_guard(Some("first"), "hello"),
-			named_regex_request_guard(Some("second"), "hello"),
-			named_regex_request_guard(None, "hello"),
+			audit_regex_request_guard(Some("first"), "hello"),
+			audit_regex_request_guard(Some("second"), "hello"),
+			audit_regex_request_guard(None, "hello"),
 		],
 		response: vec![],
 	};
@@ -5408,4 +5472,130 @@ fn guardrail_name_is_logged_only_when_set() {
 			.get("name")
 			.is_none()
 	);
+}
+
+fn named_secret_response_guard(kind: ResponseGuardKind) -> ResponseGuard {
+	ResponseGuard {
+		name: Some(strng::new("block-secret")),
+		rejection: Default::default(),
+		scope: default_response_scope(),
+		kind,
+	}
+}
+
+/// A streaming response guard records its name both when it blocks a window and when it fails.
+#[tokio::test]
+async fn streaming_response_guard_records_its_name() {
+	use crate::llm::policy::streaming_guardrails::make_evaluator;
+	use crate::types::agent::{SimpleBackendReference, SimpleBackendReferenceWithPolicies};
+
+	let client = crate::test_helpers::policy_client();
+
+	let regex = named_secret_response_guard(ResponseGuardKind::Regex(RegexRules {
+		action: Action::Reject,
+		rules: vec![RegexRule::Regex {
+			pattern: regex::Regex::new("SECRET").unwrap(),
+		}]
+		.into(),
+	}));
+	let log = GuardrailLog::default();
+	let mut evaluator = make_evaluator(
+		&regex,
+		client.clone(),
+		::http::HeaderMap::new(),
+		None,
+		None,
+		log.clone(),
+	);
+	let outcome = evaluator.evaluate("this window has SECRET").await.unwrap();
+	assert!(
+		matches!(outcome, Some(StreamingGuardrailOutcome::Blocked(_))),
+		"a matching window is blocked"
+	);
+	drop(evaluator);
+	let entries = log.take().unwrap();
+	assert_eq!(entries.len(), 1);
+	assert_eq!(entries[0].phase, "response");
+	assert_eq!(entries[0].action, GuardrailAction::Reject);
+	assert_eq!(entries[0].name.as_deref(), Some("block-secret"));
+
+	let failing = named_secret_response_guard(ResponseGuardKind::Webhook(Webhook {
+		target: SimpleBackendReferenceWithPolicies {
+			target: Arc::new(SimpleBackendReference::Invalid),
+			policies: vec![],
+		}
+		.into(),
+		headers: Default::default(),
+		forward_header_matches: vec![],
+		failure_mode: FailureMode::FailClosed,
+		action: RejectAuditAction::Reject,
+	}));
+	let log = GuardrailLog::default();
+	let mut evaluator = make_evaluator(
+		&failing,
+		client,
+		::http::HeaderMap::new(),
+		None,
+		None,
+		log.clone(),
+	);
+	assert!(
+		evaluator.evaluate("any window").await.is_err(),
+		"an unreachable webhook fails"
+	);
+	drop(evaluator);
+	let entries = log.take().unwrap();
+	assert_eq!(entries.len(), 1);
+	assert_eq!(entries[0].guard, "webhook");
+	assert_eq!(entries[0].action, GuardrailAction::Reject);
+	assert_eq!(entries[0].name.as_deref(), Some("block-secret"));
+}
+
+#[test]
+fn guard_name_parses_from_local_config() {
+	let guard: PromptGuard = serde_json::from_value(serde_json::json!({
+		"request": [
+			{"name": "block-ssn", "regex": {"action": "reject", "rules": [{"pattern": "SSN"}]}},
+			{"regex": {"action": "audit", "rules": [{"pattern": "key"}]}},
+		],
+		"response": [
+			{"name": "block-secret", "regex": {"action": "reject", "rules": [{"pattern": "SECRET"}]}},
+		],
+	}))
+	.unwrap();
+	assert_eq!(guard.request[0].name.as_deref(), Some("block-ssn"));
+	assert!(matches!(guard.request[0].kind, RequestGuardKind::Regex(_)));
+	assert_eq!(guard.request[1].name, None);
+	assert_eq!(guard.response[0].name.as_deref(), Some("block-secret"));
+	assert!(guard.validate().is_ok());
+}
+
+#[test]
+fn guard_name_must_be_non_empty_and_at_most_256_characters() {
+	let with_names = |request: Option<&str>, response: Option<&str>| {
+		let mut guard: PromptGuard = serde_json::from_value(serde_json::json!({
+			"request": [{"regex": {"action": "reject", "rules": [{"pattern": "SSN"}]}}],
+			"response": [{"regex": {"action": "reject", "rules": [{"pattern": "SECRET"}]}}],
+		}))
+		.unwrap();
+		guard.request[0].name = request.map(strng::new);
+		guard.response[0].name = response.map(strng::new);
+		guard.validate()
+	};
+	let longest = "a".repeat(256);
+	let too_long = "a".repeat(257);
+
+	assert!(with_names(None, None).is_ok());
+	assert!(with_names(Some(&longest), Some(&longest)).is_ok());
+	for (request, response) in [
+		(Some(""), None),
+		(None, Some("")),
+		(Some(too_long.as_str()), None),
+		(None, Some(too_long.as_str())),
+	] {
+		assert!(
+			with_names(request, response).is_err(),
+			"request {request:?} / response {response:?} must be rejected"
+		);
+	}
 }

@@ -404,7 +404,9 @@ type AzureContentSafetyDetectJailbreak struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.scope) || !has(self.webhook) || (self.scope.size() == 2 && 'SystemPrompt' in self.scope && 'Messages' in self.scope)",message="scope: webhook guards do not support scope; they always inspect SystemPrompt + Messages"
 type PromptguardRequest struct {
 	// Optional name for this guard. It is recorded on every guardrail evaluation the guard
-	// produces, so access logs and traces can tell which guard acted.
+	// produces, so access logs and traces can tell which guard acted. Names need not be
+	// unique, but on realtime and streaming logs guards with the same phase, kind and name
+	// share one entry.
 	// +optional
 	Name *ShortString `json:"name,omitempty"`
 
@@ -470,7 +472,9 @@ type PromptguardRequest struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.scope) || !has(self.webhook) || (self.scope.size() == 1 && 'Messages' in self.scope)",message="scope: webhook guards do not support a non-default scope; they always inspect the default (Messages)"
 type PromptguardResponse struct {
 	// Optional name for this guard. It is recorded on every guardrail evaluation the guard
-	// produces, so access logs and traces can tell which guard acted.
+	// produces, so access logs and traces can tell which guard acted. Names need not be
+	// unique, but on realtime and streaming logs guards with the same phase, kind and name
+	// share one entry.
 	// +optional
 	Name *ShortString `json:"name,omitempty"`
 

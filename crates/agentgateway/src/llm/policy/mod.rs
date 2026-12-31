@@ -331,11 +331,13 @@ pub struct PromptGuard {
 impl PromptGuard {
 	pub(crate) fn validate(&self) -> Result<(), String> {
 		for guard in &self.request {
+			validate_guard_name(guard.name.as_ref())?;
 			guard.validate_scope()?;
 			guard.kind.validate()?;
 			guard.rejection.validate()?;
 		}
 		for guard in &self.response {
+			validate_guard_name(guard.name.as_ref())?;
 			guard.validate_scope()?;
 			guard.kind.validate()?;
 			guard.rejection.validate()?;
@@ -350,6 +352,26 @@ impl PromptGuard {
 		}
 		Ok(())
 	}
+}
+
+/// Longest guard name accepted, matching the CRD's limit for the same field.
+const MAX_GUARD_NAME_LEN: usize = 256;
+
+/// A guard name, when set, must be non-empty and at most `MAX_GUARD_NAME_LEN` characters,
+/// so every config source accepts the same names.
+fn validate_guard_name(name: Option<&Strng>) -> Result<(), String> {
+	let Some(name) = name else {
+		return Ok(());
+	};
+	if name.is_empty() {
+		return Err("guard name must not be empty".into());
+	}
+	if name.chars().count() > MAX_GUARD_NAME_LEN {
+		return Err(format!(
+			"guard name must be at most {MAX_GUARD_NAME_LEN} characters"
+		));
+	}
+	Ok(())
 }
 
 #[apply(schema!)]
@@ -1098,6 +1120,7 @@ impl Policy {
 				rejected,
 				GuardrailPhase::Request,
 				guard.kind.name(),
+				guard.name.as_ref(),
 				detail.as_ref(),
 				webhook::EvaluationContext::new(original, llm_request.as_ref()),
 			)
@@ -2128,6 +2151,7 @@ impl Policy {
 				rejected,
 				GuardrailPhase::Response,
 				guard.kind.name(),
+				guard.name.as_ref(),
 				detail.as_ref(),
 				context,
 			)
@@ -2204,7 +2228,9 @@ enum RegexResult {
 #[apply(schema!)]
 pub struct RequestGuard {
 	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
-	/// produces, so access logs and traces can tell which guard acted.
+	/// produces, so access logs and traces can tell which guard acted. 1 to 256 characters.
+	/// Names need not be unique, but on realtime and streaming logs guards with the same phase,
+	/// kind and name share one entry.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub name: Option<Strng>,
 	/// Response returned when the request is rejected.
@@ -2357,6 +2383,7 @@ impl RequestRejection {
 		rejected: Response,
 		phase: GuardrailPhase,
 		guard: &'static str,
+		name: Option<&Strng>,
 		detail: Option<&GuardDetail>,
 		context: webhook::EvaluationContext<'_>,
 	) -> Response {
@@ -2364,7 +2391,7 @@ impl RequestRejection {
 			return rejected;
 		};
 		let guardrails = vec![cel::GuardrailInfo {
-			name: None,
+			name: name.cloned(),
 			phase: guardrail_phase(phase),
 			guard: strng::new(guard),
 			action: GuardrailAction::Reject,
@@ -2772,7 +2799,9 @@ impl Default for RequestRejection {
 #[apply(schema!)]
 pub struct ResponseGuard {
 	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
-	/// produces, so access logs and traces can tell which guard acted.
+	/// produces, so access logs and traces can tell which guard acted. 1 to 256 characters.
+	/// Names need not be unique, but on realtime and streaming logs guards with the same phase,
+	/// kind and name share one entry.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub name: Option<Strng>,
 	/// Response returned when the LLM response is rejected.

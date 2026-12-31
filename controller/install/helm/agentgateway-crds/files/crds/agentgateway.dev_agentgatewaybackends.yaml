@@ -2256,7 +2256,9 @@ spec:
                                                 name:
                                                   description: |-
                                                     Optional name for this guard. It is recorded on every guardrail evaluation the guard
-                                                    produces, so access logs and traces can tell which guard acted.
+                                                    produces, so access logs and traces can tell which guard acted. Names need not be
+                                                    unique, but on realtime and streaming logs guards with the same phase, kind and name
+                                                    share one entry.
                                                   maxLength: 256
                                                   minLength: 1
                                                   type: string
@@ -5702,7 +5704,9 @@ spec:
                                                 name:
                                                   description: |-
                                                     Optional name for this guard. It is recorded on every guardrail evaluation the guard
-                                                    produces, so access logs and traces can tell which guard acted.
+                                                    produces, so access logs and traces can tell which guard acted. Names need not be
+                                                    unique, but on realtime and streaming logs guards with the same phase, kind and name
+                                                    share one entry.
                                                   maxLength: 256
                                                   minLength: 1
                                                   type: string
@@ -15267,7 +15271,9 @@ spec:
                                 name:
                                   description: |-
                                     Optional name for this guard. It is recorded on every guardrail evaluation the guard
-                                    produces, so access logs and traces can tell which guard acted.
+                                    produces, so access logs and traces can tell which guard acted. Names need not be
+                                    unique, but on realtime and streaming logs guards with the same phase, kind and name
+                                    share one entry.
                                   maxLength: 256
                                   minLength: 1
                                   type: string
@@ -18154,7 +18160,9 @@ spec:
                                 name:
                                   description: |-
                                     Optional name for this guard. It is recorded on every guardrail evaluation the guard
-                                    produces, so access logs and traces can tell which guard acted.
+                                    produces, so access logs and traces can tell which guard acted. Names need not be
+                                    unique, but on realtime and streaming logs guards with the same phase, kind and name
+                                    share one entry.
                                   maxLength: 256
                                   minLength: 1
                                   type: string

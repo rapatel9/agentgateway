@@ -1652,7 +1652,7 @@ message BackendPolicySpec {
       // regular message text; tool inputs/outputs are opt-in.
       repeated ContentScope scope = 7;
       // Optional name for this guard, recorded on every guardrail evaluation it produces.
-      // Empty means unnamed.
+      // Empty means unnamed. At most 256 characters; need not be unique.
       string name = 8;
     }
 
@@ -1689,7 +1689,7 @@ message BackendPolicySpec {
       // Webhook guards always inspect the system prompt and regular message text.
       repeated ContentScope scope = 8;
       // Optional name for this guard, recorded on every guardrail evaluation it produces.
-      // Empty means unnamed.
+      // Empty means unnamed. At most 256 characters; need not be unique.
       string name = 9;
     }
 

@@ -16907,7 +16907,7 @@ type BackendPolicySpec_Ai_ResponseGuard struct {
 	// regular message text; tool inputs/outputs are opt-in.
 	Scope []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,7,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
 	// Optional name for this guard, recorded on every guardrail evaluation it produces.
-	// Empty means unnamed.
+	// Empty means unnamed. At most 256 characters; need not be unique.
 	Name          string `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -17072,7 +17072,7 @@ type BackendPolicySpec_Ai_RequestGuard struct {
 	// Webhook guards always inspect the system prompt and regular message text.
 	Scope []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,8,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
 	// Optional name for this guard, recorded on every guardrail evaluation it produces.
-	// Empty means unnamed.
+	// Empty means unnamed. At most 256 characters; need not be unique.
 	Name          string `protobuf:"bytes,9,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
