@@ -189,6 +189,7 @@ impl StreamingEvaluator for ResponseGuardEvaluator {
 						Some(&window_log),
 						GuardrailPhase::Response,
 						self.guard.kind.name(),
+						self.guard.name.as_ref(),
 						action,
 						None,
 					);

@@ -5083,6 +5083,7 @@ mod tests {
 			prompt_guard: Some(PromptGuard {
 				streaming: Default::default(),
 				request: vec![RequestGuard {
+					name: None,
 					rejection: Default::default(),
 					scope: default_content_scope(),
 					kind: RequestGuardKind::Regex(RegexRules {
@@ -5135,6 +5136,7 @@ mod tests {
 				prompt_guard: Some(PromptGuard {
 					streaming: Default::default(),
 					request: vec![RequestGuard {
+						name: None,
 						rejection: Default::default(),
 						scope: default_content_scope(),
 						kind: RequestGuardKind::Regex(RegexRules {

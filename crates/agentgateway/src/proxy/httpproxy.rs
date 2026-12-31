@@ -3351,9 +3351,11 @@ async fn send_backend_call(
 						RequestResult::GuardrailRejected {
 							response,
 							guardrail,
+							name,
 						} => {
 							return Err(ProxyError::GuardrailRejected {
 								guardrail,
+								name,
 								response: Box::new(http::SyncResponse::new(response)),
 							});
 						},
@@ -4425,6 +4427,7 @@ mod tests {
 
 	fn response_regex_guard() -> ResponseGuard {
 		ResponseGuard {
+			name: None,
 			rejection: RequestRejection::default(),
 			scope: crate::llm::policy::default_response_scope(),
 			kind: ResponseGuardKind::Regex(RegexRules {

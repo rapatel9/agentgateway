@@ -6224,6 +6224,13 @@
     "RequestGuard": {
       "type": "object",
       "properties": {
+        "name": {
+          "description": "Optional name for this guard. It is recorded on every guardrail evaluation the guard\nproduces, so access logs and traces can tell which guard acted. 1 to 256 characters.\nNames need not be unique, but on realtime and streaming logs guards with the same phase,\nkind and name share one entry.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rejection": {
           "description": "Response returned when the request is rejected.",
           "$ref": "#/$defs/RequestRejection",
@@ -7064,6 +7071,13 @@
     "ResponseGuard": {
       "type": "object",
       "properties": {
+        "name": {
+          "description": "Optional name for this guard. It is recorded on every guardrail evaluation the guard\nproduces, so access logs and traces can tell which guard acted. 1 to 256 characters.\nNames need not be unique, but on realtime and streaming logs guards with the same phase,\nkind and name share one entry.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rejection": {
           "description": "Response returned when the LLM response is rejected.",
           "$ref": "#/$defs/RequestRejection",

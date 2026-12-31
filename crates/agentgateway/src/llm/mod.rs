@@ -1057,6 +1057,7 @@ pub enum RequestResult {
 	GuardrailRejected {
 		response: Response,
 		guardrail: &'static str,
+		name: Option<Strng>,
 	},
 }
 
@@ -1065,6 +1066,7 @@ enum PreparedRequest {
 	GuardrailRejected {
 		response: Response,
 		guardrail: &'static str,
+		name: Option<Strng>,
 	},
 }
 
@@ -2670,7 +2672,7 @@ impl AIProvider {
 				let claims = parts.extensions.get::<Claims>().cloned();
 				let original = log.as_ref().and_then(|l| l.request_snapshot.clone());
 				let guardrail_log = log.as_ref().map(|l| l.guardrails.clone());
-				if let Some((response, guardrail)) = p
+				if let Some((response, guardrail, name)) = p
 					.apply_prompt_guard(
 						&client,
 						req,
@@ -2684,7 +2686,7 @@ impl AIProvider {
 						warn!("failed to call prompt guard webhook: {e}");
 						AIError::PromptWebhookError
 					})? {
-					guardrail_rejection = Some((response, guardrail));
+					guardrail_rejection = Some((response, guardrail, name));
 				}
 			}
 		}
@@ -2723,7 +2725,7 @@ impl AIProvider {
 			}
 		}
 
-		if let Some((response, guardrail)) = guardrail_rejection {
+		if let Some((response, guardrail, name)) = guardrail_rejection {
 			// Rejections skip the success path that normally attaches LLM metadata.
 			if let Some(log) = log {
 				log.llm_request = Some(llm_info);
@@ -2731,6 +2733,7 @@ impl AIProvider {
 			return Ok(PreparedRequest::GuardrailRejected {
 				response,
 				guardrail,
+				name,
 			});
 		}
 
@@ -2781,10 +2784,12 @@ impl AIProvider {
 			PreparedRequest::GuardrailRejected {
 				response,
 				guardrail,
+				name,
 			} => {
 				return Ok(RequestResult::GuardrailRejected {
 					response,
 					guardrail,
+					name,
 				});
 			},
 		};
@@ -2872,10 +2877,12 @@ impl AIProvider {
 			PreparedRequest::GuardrailRejected {
 				response,
 				guardrail,
+				name,
 			} => {
 				return Ok(RequestResult::GuardrailRejected {
 					response,
 					guardrail,
+					name,
 				});
 			},
 		};

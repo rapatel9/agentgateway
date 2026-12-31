@@ -1501,6 +1501,10 @@ pub struct GuardrailInfo {
 	pub phase: Strng,
 	/// The guard kind that was evaluated, such as `bedrockGuardrails`.
 	pub guard: Strng,
+	/// The name configured on the guard, so an entry can be traced back to the guard that
+	/// produced it. Unset when the guard has no name.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<Strng>,
 	/// The action the guardrail took.
 	pub action: GuardrailAction,
 	#[serde(flatten, default)]
@@ -1555,6 +1559,9 @@ impl GuardrailInfo {
 			"guard": self.guard,
 			"action": self.action,
 		});
+		if let Some(name) = &self.name {
+			entry["name"] = name.as_str().into();
+		}
 		if let Some(id) = &self.detail.guardrail_id {
 			entry["guardrailId"] = id.as_str().into();
 		}
@@ -2723,6 +2730,7 @@ pub fn full_example_executor() -> ExecutorSerde {
 		upstream_calls: None,
 		mcp_guardrails: Some(McpGuardrailsDynamicMetadata::default()),
 		guardrails: Some(vec![GuardrailInfo {
+			name: None,
 			phase: "request".into(),
 			guard: "bedrockGuardrails".into(),
 			action: GuardrailAction::Reject,

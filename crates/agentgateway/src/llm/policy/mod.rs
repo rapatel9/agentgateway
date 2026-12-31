@@ -40,6 +40,7 @@ fn record_guardrail(
 	log: Option<&GuardrailLog>,
 	phase: GuardrailPhase,
 	guard: &'static str,
+	name: Option<&Strng>,
 	action: GuardrailAction,
 	detail: Option<GuardDetail>,
 ) {
@@ -48,6 +49,7 @@ fn record_guardrail(
 		entries.push(cel::GuardrailInfo {
 			phase: guardrail_phase(phase),
 			guard: strng::new(guard),
+			name: name.cloned(),
 			action,
 			detail: detail.unwrap_or_default(),
 		});
@@ -55,15 +57,16 @@ fn record_guardrail(
 }
 
 /// Merge `new` into a log shared across many evaluations, such as a realtime connection.
-/// Keeps one entry per phase and guard with the most severe action seen, so a client that keeps
-/// tripping a guard cannot grow the log, and a reject stays visible in the access log.
+/// Keeps one entry per phase, guard kind and guard name with the most severe action seen, so a
+/// client that keeps tripping a guard cannot grow the log, a reject stays visible in the access
+/// log, and two guards of the same kind stay apart when they are named.
 fn merge_most_severe_guardrails(log: &GuardrailLog, new: GuardrailLog) {
 	let Some(new) = new.take() else { return };
 	log.mutate_or_default(|entries| {
 		for e in new {
 			match entries
 				.iter_mut()
-				.find(|x| x.phase == e.phase && x.guard == e.guard)
+				.find(|x| x.phase == e.phase && x.guard == e.guard && x.name == e.name)
 			{
 				Some(x) if e.action > x.action => *x = e,
 				Some(_) => {},
@@ -328,11 +331,13 @@ pub struct PromptGuard {
 impl PromptGuard {
 	pub(crate) fn validate(&self) -> Result<(), String> {
 		for guard in &self.request {
+			validate_guard_name(guard.name.as_ref())?;
 			guard.validate_scope()?;
 			guard.kind.validate()?;
 			guard.rejection.validate()?;
 		}
 		for guard in &self.response {
+			validate_guard_name(guard.name.as_ref())?;
 			guard.validate_scope()?;
 			guard.kind.validate()?;
 			guard.rejection.validate()?;
@@ -347,6 +352,26 @@ impl PromptGuard {
 		}
 		Ok(())
 	}
+}
+
+/// Longest guard name accepted, matching the CRD's limit for the same field.
+const MAX_GUARD_NAME_LEN: usize = 256;
+
+/// A guard name, when set, must be non-empty and at most `MAX_GUARD_NAME_LEN` characters,
+/// so every config source accepts the same names.
+fn validate_guard_name(name: Option<&Strng>) -> Result<(), String> {
+	let Some(name) = name else {
+		return Ok(());
+	};
+	if name.is_empty() {
+		return Err("guard name must not be empty".into());
+	}
+	if name.chars().count() > MAX_GUARD_NAME_LEN {
+		return Err(format!(
+			"guard name must be at most {MAX_GUARD_NAME_LEN} characters"
+		));
+	}
+	Ok(())
 }
 
 #[apply(schema!)]
@@ -1034,7 +1059,7 @@ impl Policy {
 		claims: Option<Claims>,
 		original: Option<&cel::RequestSnapshot>,
 		guardrail_log: Option<&GuardrailLog>,
-	) -> anyhow::Result<Option<(Response, &'static str)>> {
+	) -> anyhow::Result<Option<(Response, &'static str, Option<Strng>)>> {
 		if let Some(log) = guardrail_log {
 			log.non_atomic_mutate(|entries| entries.retain(|e| e.phase != "request"));
 		}
@@ -1056,7 +1081,7 @@ impl Policy {
 			.await?;
 			Self::record_guardrail_trip(client, GuardrailPhase::Request, action);
 			if let Some(res) = rejection {
-				return Ok(Some((res, g.kind.name())));
+				return Ok(Some((res, g.kind.name(), g.name.clone())));
 			}
 		}
 		Ok(None)
@@ -1095,6 +1120,7 @@ impl Policy {
 				rejected,
 				GuardrailPhase::Request,
 				guard.kind.name(),
+				guard.name.as_ref(),
 				detail.as_ref(),
 				webhook::EvaluationContext::new(original, llm_request.as_ref()),
 			)
@@ -1103,6 +1129,7 @@ impl Policy {
 			guardrail_log,
 			GuardrailPhase::Request,
 			guard.kind.name(),
+			guard.name.as_ref(),
 			action,
 			detail,
 		);
@@ -2125,6 +2152,7 @@ impl Policy {
 				rejected,
 				GuardrailPhase::Response,
 				guard.kind.name(),
+				guard.name.as_ref(),
 				detail.as_ref(),
 				context,
 			)
@@ -2133,6 +2161,7 @@ impl Policy {
 			guardrail_log,
 			GuardrailPhase::Response,
 			guard.kind.name(),
+			guard.name.as_ref(),
 			action,
 			detail,
 		);
@@ -2199,6 +2228,12 @@ enum RegexResult {
 
 #[apply(schema!)]
 pub struct RequestGuard {
+	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	/// produces, so access logs and traces can tell which guard acted. 1 to 256 characters.
+	/// Names need not be unique, but on realtime and streaming logs guards with the same phase,
+	/// kind and name share one entry.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<Strng>,
 	/// Response returned when the request is rejected.
 	#[serde(default)]
 	pub rejection: RequestRejection,
@@ -2349,6 +2384,7 @@ impl RequestRejection {
 		rejected: Response,
 		phase: GuardrailPhase,
 		guard: &'static str,
+		name: Option<&Strng>,
 		detail: Option<&GuardDetail>,
 		context: webhook::EvaluationContext<'_>,
 	) -> Response {
@@ -2356,6 +2392,7 @@ impl RequestRejection {
 			return rejected;
 		};
 		let guardrails = vec![cel::GuardrailInfo {
+			name: name.cloned(),
 			phase: guardrail_phase(phase),
 			guard: strng::new(guard),
 			action: GuardrailAction::Reject,
@@ -2762,6 +2799,12 @@ impl Default for RequestRejection {
 
 #[apply(schema!)]
 pub struct ResponseGuard {
+	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	/// produces, so access logs and traces can tell which guard acted. 1 to 256 characters.
+	/// Names need not be unique, but on realtime and streaming logs guards with the same phase,
+	/// kind and name share one entry.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<Strng>,
 	/// Response returned when the LLM response is rejected.
 	#[serde(default)]
 	pub rejection: RequestRejection,

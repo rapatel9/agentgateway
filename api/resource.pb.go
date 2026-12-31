@@ -16905,7 +16905,10 @@ type BackendPolicySpec_Ai_ResponseGuard struct {
 	Kind isBackendPolicySpec_Ai_ResponseGuard_Kind `protobuf_oneof:"kind"`
 	// Which parts of the response this guard inspects. When empty, defaults to the
 	// regular message text; tool inputs/outputs are opt-in.
-	Scope         []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,7,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
+	Scope []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,7,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
+	// Optional name for this guard, recorded on every guardrail evaluation it produces.
+	// Empty means unnamed. At most 256 characters; need not be unique.
+	Name          string `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17006,6 +17009,13 @@ func (x *BackendPolicySpec_Ai_ResponseGuard) GetScope() []BackendPolicySpec_Ai_C
 	return nil
 }
 
+func (x *BackendPolicySpec_Ai_ResponseGuard) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type isBackendPolicySpec_Ai_ResponseGuard_Kind interface {
 	isBackendPolicySpec_Ai_ResponseGuard_Kind()
 }
@@ -17060,7 +17070,10 @@ type BackendPolicySpec_Ai_RequestGuard struct {
 	// Which parts of the request this guard inspects. When empty, defaults to the
 	// system prompt, regular message text, and tool outputs; tool inputs are opt-in.
 	// Webhook guards always inspect the system prompt and regular message text.
-	Scope         []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,8,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
+	Scope []BackendPolicySpec_Ai_ContentScope `protobuf:"varint,8,rep,packed,name=scope,proto3,enum=agentgateway.dev.resource.BackendPolicySpec_Ai_ContentScope" json:"scope,omitempty"`
+	// Optional name for this guard, recorded on every guardrail evaluation it produces.
+	// Empty means unnamed. At most 256 characters; need not be unique.
+	Name          string `protobuf:"bytes,9,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17168,6 +17181,13 @@ func (x *BackendPolicySpec_Ai_RequestGuard) GetScope() []BackendPolicySpec_Ai_Co
 		return x.Scope
 	}
 	return nil
+}
+
+func (x *BackendPolicySpec_Ai_RequestGuard) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 type isBackendPolicySpec_Ai_RequestGuard_Kind interface {
@@ -21314,7 +21334,7 @@ const file_resource_proto_rawDesc = "" +
 	"\vPolicyPhase\x12\t\n" +
 	"\x05ROUTE\x10\x00\x12\v\n" +
 	"\aGATEWAY\x10\x01B\x06\n" +
-	"\x04kindJ\x04\b\x19\x10\x1a\"\xa2y\n" +
+	"\x04kindJ\x04\b\x19\x10\x1a\"\xcay\n" +
 	"\x11BackendPolicySpec\x12D\n" +
 	"\x03a2a\x18\x01 \x01(\v20.agentgateway.dev.resource.BackendPolicySpec.A2aH\x00R\x03a2a\x12l\n" +
 	"\x11inference_routing\x18\x02 \x01(\v2=.agentgateway.dev.resource.BackendPolicySpec.InferenceRoutingH\x00R\x10inferenceRouting\x12Z\n" +
@@ -21341,7 +21361,7 @@ const file_resource_proto_rawDesc = "" +
 	"\x10session_affinity\x18\x14 \x01(\v2<.agentgateway.dev.resource.BackendPolicySpec.SessionAffinityH\x00R\x0fsessionAffinity\x12H\n" +
 	"\vurl_rewrite\x18\x15 \x01(\v2%.agentgateway.dev.resource.UrlRewriteH\x00R\n" +
 	"urlRewrite\x128\n" +
-	"\x05retry\x18\x16 \x01(\v2 .agentgateway.dev.resource.RetryH\x00R\x05retry\x1a\xf7A\n" +
+	"\x05retry\x18\x16 \x01(\v2 .agentgateway.dev.resource.RetryH\x00R\x05retry\x1a\x9fB\n" +
 	"\x02Ai\x12^\n" +
 	"\fprompt_guard\x18\x01 \x01(\v2;.agentgateway.dev.resource.BackendPolicySpec.Ai.PromptGuardR\vpromptGuard\x12Y\n" +
 	"\bdefaults\x18\x02 \x03(\v2=.agentgateway.dev.resource.BackendPolicySpec.Ai.DefaultsEntryR\bdefaults\x12\\\n" +
@@ -21449,7 +21469,7 @@ const file_resource_proto_rawDesc = "" +
 	"\x04body\x18\x01 \x01(\fR\x04body\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\rR\x06status\x12C\n" +
 	"\aheaders\x18\x03 \x01(\v2).agentgateway.dev.resource.HeaderModifierR\aheaders\x12'\n" +
-	"\x0fbody_expression\x18\x04 \x01(\tR\x0ebodyExpression\x1a\xd2\x05\n" +
+	"\x0fbody_expression\x18\x04 \x01(\tR\x0ebodyExpression\x1a\xe6\x05\n" +
 	"\rResponseGuard\x12^\n" +
 	"\trejection\x18\x01 \x01(\v2@.agentgateway.dev.resource.BackendPolicySpec.Ai.RequestRejectionR\trejection\x12R\n" +
 	"\x05regex\x18\x02 \x01(\v2:.agentgateway.dev.resource.BackendPolicySpec.Ai.RegexRulesH\x00R\x05regex\x12S\n" +
@@ -21457,8 +21477,9 @@ const file_resource_proto_rawDesc = "" +
 	"\x12google_model_armor\x18\x04 \x01(\v2@.agentgateway.dev.resource.BackendPolicySpec.Ai.GoogleModelArmorH\x00R\x10googleModelArmor\x12r\n" +
 	"\x12bedrock_guardrails\x18\x05 \x01(\v2A.agentgateway.dev.resource.BackendPolicySpec.Ai.BedrockGuardrailsH\x00R\x11bedrockGuardrails\x12v\n" +
 	"\x14azure_content_safety\x18\x06 \x01(\v2B.agentgateway.dev.resource.BackendPolicySpec.Ai.AzureContentSafetyH\x00R\x12azureContentSafety\x12R\n" +
-	"\x05scope\x18\a \x03(\x0e2<.agentgateway.dev.resource.BackendPolicySpec.Ai.ContentScopeR\x05scopeB\x06\n" +
-	"\x04kind\x1a\xbc\x06\n" +
+	"\x05scope\x18\a \x03(\x0e2<.agentgateway.dev.resource.BackendPolicySpec.Ai.ContentScopeR\x05scope\x12\x12\n" +
+	"\x04name\x18\b \x01(\tR\x04nameB\x06\n" +
+	"\x04kind\x1a\xd0\x06\n" +
 	"\fRequestGuard\x12^\n" +
 	"\trejection\x18\x01 \x01(\v2@.agentgateway.dev.resource.BackendPolicySpec.Ai.RequestRejectionR\trejection\x12R\n" +
 	"\x05regex\x18\x02 \x01(\v2:.agentgateway.dev.resource.BackendPolicySpec.Ai.RegexRulesH\x00R\x05regex\x12S\n" +
@@ -21467,7 +21488,8 @@ const file_resource_proto_rawDesc = "" +
 	"\x12google_model_armor\x18\x05 \x01(\v2@.agentgateway.dev.resource.BackendPolicySpec.Ai.GoogleModelArmorH\x00R\x10googleModelArmor\x12r\n" +
 	"\x12bedrock_guardrails\x18\x06 \x01(\v2A.agentgateway.dev.resource.BackendPolicySpec.Ai.BedrockGuardrailsH\x00R\x11bedrockGuardrails\x12v\n" +
 	"\x14azure_content_safety\x18\a \x01(\v2B.agentgateway.dev.resource.BackendPolicySpec.Ai.AzureContentSafetyH\x00R\x12azureContentSafety\x12R\n" +
-	"\x05scope\x18\b \x03(\x0e2<.agentgateway.dev.resource.BackendPolicySpec.Ai.ContentScopeR\x05scopeB\x06\n" +
+	"\x05scope\x18\b \x03(\x0e2<.agentgateway.dev.resource.BackendPolicySpec.Ai.ContentScopeR\x05scope\x12\x12\n" +
+	"\x04name\x18\t \x01(\tR\x04nameB\x06\n" +
 	"\x04kind\x1a\xcd\x02\n" +
 	"\vPromptGuard\x12V\n" +
 	"\arequest\x18\x01 \x03(\v2<.agentgateway.dev.resource.BackendPolicySpec.Ai.RequestGuardR\arequest\x12Y\n" +

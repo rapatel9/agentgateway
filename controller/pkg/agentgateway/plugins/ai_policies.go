@@ -16,7 +16,7 @@ func processRequestGuard(ctx PolicyCtx, namespace string, reqs []agentgateway.Pr
 	var res []*api.BackendPolicySpec_Ai_RequestGuard
 	var errs []error
 	for _, req := range reqs {
-		pgReq := &api.BackendPolicySpec_Ai_RequestGuard{}
+		pgReq := &api.BackendPolicySpec_Ai_RequestGuard{Name: ptr.OrEmpty(req.Name)}
 		if req.Webhook != nil {
 			wh, err := processWebhook(ctx, namespace, req.Webhook, req.Policies)
 			if err != nil {
@@ -82,7 +82,7 @@ func processResponseGuard(ctx PolicyCtx, namespace string, resps []agentgateway.
 	var res []*api.BackendPolicySpec_Ai_ResponseGuard
 	var errs []error
 	for _, resp := range resps {
-		pgResp := &api.BackendPolicySpec_Ai_ResponseGuard{}
+		pgResp := &api.BackendPolicySpec_Ai_ResponseGuard{Name: ptr.OrEmpty(resp.Name)}
 		if resp.Webhook != nil {
 			wh, err := processWebhook(ctx, namespace, resp.Webhook, resp.Policies)
 			if err != nil {

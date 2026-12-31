@@ -1574,6 +1574,13 @@
             "description": "The guard kind that was evaluated, such as `bedrockGuardrails`.",
             "type": "string"
           },
+          "name": {
+            "description": "The name configured on the guard, so an entry can be traced back to the guard that\nproduced it. Unset when the guard has no name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "action": {
             "description": "The action the guardrail took.",
             "type": "string",
