@@ -301,9 +301,14 @@ pub enum ProxyError {
 	RateLimitFailed,
 	#[error("request limit exceeded")]
 	RequestLimitExceeded,
-	#[error("request rejected by {guardrail} guardrail")]
+	#[error(
+		"request rejected by {guardrail} guardrail{}",
+		.name.as_ref().map(|n| format!(": {n}")).unwrap_or_default()
+	)]
 	GuardrailRejected {
 		guardrail: &'static str,
+		/// The name configured on the guard that rejected the request, if any.
+		name: Option<Strng>,
 		response: Box<http::SyncResponse>,
 	},
 	#[error("invalid request")]
@@ -1066,6 +1071,28 @@ pub fn resolve_simple_backend_with_binds(
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn guardrail_rejection_names_the_guard_when_it_has_one() {
+		let rejected = |name: Option<&str>| ProxyError::GuardrailRejected {
+			guardrail: "regex",
+			name: name.map(strng::new),
+			response: Box::new(http::SyncResponse::new(
+				::http::Response::builder()
+					.status(StatusCode::FORBIDDEN)
+					.body(http::Body::empty())
+					.unwrap(),
+			)),
+		};
+		assert_eq!(
+			rejected(Some("block-ssn")).to_string(),
+			"request rejected by regex guardrail: block-ssn"
+		);
+		assert_eq!(
+			rejected(None).to_string(),
+			"request rejected by regex guardrail"
+		);
+	}
 
 	#[test]
 	fn credential_removal_failure_is_not_an_authentication_challenge() {

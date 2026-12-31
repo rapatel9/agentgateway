@@ -1037,7 +1037,7 @@ impl Policy {
 		claims: Option<Claims>,
 		original: Option<&cel::RequestSnapshot>,
 		guardrail_log: Option<&GuardrailLog>,
-	) -> anyhow::Result<Option<(Response, &'static str)>> {
+	) -> anyhow::Result<Option<(Response, &'static str, Option<Strng>)>> {
 		if let Some(log) = guardrail_log {
 			log.non_atomic_mutate(|entries| entries.retain(|e| e.phase != "request"));
 		}
@@ -1059,7 +1059,7 @@ impl Policy {
 			.await?;
 			Self::record_guardrail_trip(client, GuardrailPhase::Request, action);
 			if let Some(res) = rejection {
-				return Ok(Some((res, g.kind.name())));
+				return Ok(Some((res, g.kind.name(), g.name.clone())));
 			}
 		}
 		Ok(None)
