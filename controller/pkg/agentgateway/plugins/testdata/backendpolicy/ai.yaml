@@ -36,7 +36,8 @@ spec:
             role: user
       promptGuard:
         response:
-          - response:
+          - name: regex-response-guard
+            response:
               message: "regex rejected on response"
             scope:
               - Messages
@@ -80,7 +81,8 @@ spec:
               auth:
                 key: test-content-safety-key
         request:
-          - response:
+          - name: regex-request-guard
+            response:
               message: "regex rejected on request"
             scope:
               - SystemPrompt
@@ -175,7 +177,8 @@ output:
             minTokens: 1024
           promptGuard:
             request:
-            - regex:
+            - name: regex-request-guard
+              regex:
                 action: MASK
                 rules:
                 - regex: bad.*
@@ -230,7 +233,8 @@ output:
                     namespace: default
                 failureMode: FAIL_OPEN
             response:
-            - regex:
+            - name: regex-response-guard
+              regex:
                 action: MASK
                 rules:
                 - regex: bad.*

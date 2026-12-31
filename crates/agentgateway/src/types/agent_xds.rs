@@ -1122,6 +1122,7 @@ fn convert_backend_ai_policy(
 					},
 				};
 				Ok(llm::policy::RequestGuard {
+					name: (!reqp.name.is_empty()).then(|| strng::new(&reqp.name)),
 					rejection,
 					scope: convert_content_scopes(&reqp.scope, llm::policy::default_content_scope)?,
 					kind,
@@ -1192,6 +1193,7 @@ fn convert_backend_ai_policy(
 				Err(e) => return Some(Err(e)),
 			};
 			Some(Ok(llm::policy::ResponseGuard {
+				name: (!reqp.name.is_empty()).then(|| strng::new(&reqp.name)),
 				rejection,
 				scope,
 				kind,
@@ -5026,6 +5028,7 @@ mod tests {
 		let ai = Ai {
 			prompt_guard: Some(proto::agent::backend_policy_spec::ai::PromptGuard {
 				request: vec![proto::agent::backend_policy_spec::ai::RequestGuard {
+					name: String::new(),
 					rejection: None,
 					kind: Some(Kind::Webhook(Default::default())),
 					scope: vec![ProtoScope::ToolInput as i32],
@@ -5042,6 +5045,7 @@ mod tests {
 			let ai = Ai {
 				prompt_guard: Some(proto::agent::backend_policy_spec::ai::PromptGuard {
 					response: vec![proto::agent::backend_policy_spec::ai::ResponseGuard {
+						name: String::new(),
 						rejection: None,
 						kind: Some(kind),
 						scope,
@@ -5067,6 +5071,47 @@ mod tests {
 		)
 		.unwrap_err();
 		assert!(err.to_string().contains("non-default scope"), "{err}");
+	}
+
+	#[test]
+	fn prompt_guard_name_from_proto() {
+		use proto::agent::backend_policy_spec::ai::{
+			PromptGuard as ProtoPromptGuard, RequestGuard as ProtoRequestGuard,
+			ResponseGuard as ProtoResponseGuard,
+		};
+
+		let ai = Ai {
+			prompt_guard: Some(ProtoPromptGuard {
+				request: vec![
+					ProtoRequestGuard {
+						name: "block-ssn".to_string(),
+						kind: Some(Kind::Regex(Default::default())),
+						..Default::default()
+					},
+					ProtoRequestGuard {
+						kind: Some(Kind::Regex(Default::default())),
+						..Default::default()
+					},
+				],
+				response: vec![ProtoResponseGuard {
+					name: "block-reply".to_string(),
+					kind: Some(response_guard::Kind::Regex(Default::default())),
+					..Default::default()
+				}],
+				..Default::default()
+			}),
+			..Default::default()
+		};
+		let guard = convert_backend_ai_policy(&ai, &mut Diagnostics::default())
+			.unwrap()
+			.prompt_guard
+			.unwrap();
+		assert_eq!(guard.request[0].name.as_deref(), Some("block-ssn"));
+		assert_eq!(
+			guard.request[1].name, None,
+			"an empty proto name is an unnamed guard"
+		);
+		assert_eq!(guard.response[0].name.as_deref(), Some("block-reply"));
 	}
 
 	#[test]
@@ -5097,11 +5142,13 @@ mod tests {
 		let ai = Ai {
 			prompt_guard: Some(PromptGuard {
 				request: vec![RequestGuard {
+					name: String::new(),
 					rejection: None,
 					kind: Some(Kind::AzureContentSafety(acs.clone())),
 					scope: vec![],
 				}],
 				response: vec![ResponseGuard {
+					name: String::new(),
 					rejection: None,
 					kind: Some(response_guard::Kind::AzureContentSafety(acs)),
 					scope: vec![],
@@ -5170,6 +5217,7 @@ mod tests {
 		let ai = Ai {
 			prompt_guard: Some(PromptGuard {
 				request: vec![RequestGuard {
+					name: String::new(),
 					rejection: None,
 					kind: Some(Kind::AzureContentSafety(acs)),
 					scope: vec![],
@@ -5215,6 +5263,7 @@ mod tests {
 		let ai = Ai {
 			prompt_guard: Some(PromptGuard {
 				request: vec![RequestGuard {
+					name: String::new(),
 					rejection: None,
 					kind: Some(Kind::AzureContentSafety(acs)),
 					scope: vec![],
@@ -5251,6 +5300,7 @@ mod tests {
 		let ai = Ai {
 			prompt_guard: Some(PromptGuard {
 				response: vec![ResponseGuard {
+					name: String::new(),
 					rejection: Some(RequestRejection {
 						body: br#"{"error":"blocked"}"#.to_vec(),
 						status: 400,

@@ -1535,6 +1535,13 @@ spec:
                                   - projectId
                                   - templateId
                                   type: object
+                                name:
+                                  description: |-
+                                    Optional name for this guard. It is recorded on every guardrail evaluation the guard
+                                    produces, so access logs and traces can tell which guard acted.
+                                  maxLength: 256
+                                  minLength: 1
+                                  type: string
                                 openAIModeration:
                                   description: |-
                                     Passes prompt data through the OpenAI Moderations
@@ -4415,6 +4422,13 @@ spec:
                                   - projectId
                                   - templateId
                                   type: object
+                                name:
+                                  description: |-
+                                    Optional name for this guard. It is recorded on every guardrail evaluation the guard
+                                    produces, so access logs and traces can tell which guard acted.
+                                  maxLength: 256
+                                  minLength: 1
+                                  type: string
                                 policies:
                                   description: |-
                                     Policies for communicating with the prompt guard provider. Not supported

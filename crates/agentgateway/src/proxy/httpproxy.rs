@@ -4290,6 +4290,7 @@ mod tests {
 
 	fn response_regex_guard() -> ResponseGuard {
 		ResponseGuard {
+			name: None,
 			rejection: RequestRejection::default(),
 			scope: crate::llm::policy::default_response_scope(),
 			kind: ResponseGuardKind::Regex(RegexRules {

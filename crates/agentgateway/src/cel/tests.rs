@@ -751,6 +751,7 @@ fn unset_values() {
 #[test]
 fn log_guardrails_binding() {
 	let entries = vec![crate::cel::GuardrailInfo {
+		name: None,
 		phase: "request".into(),
 		guard: "bedrockGuardrails".into(),
 		action: crate::telemetry::metrics::GuardrailAction::Reject,

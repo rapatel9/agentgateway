@@ -403,6 +403,11 @@ type AzureContentSafetyDetectJailbreak struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.azureContentSafety) || !has(self.policies) || !has(self.policies.auth) || (!has(self.policies.auth.aws) && !has(self.policies.auth.gcp))",message="azureContentSafety policies.auth supports only key, secretRef, or azure"
 // +kubebuilder:validation:XValidation:rule="!has(self.scope) || !has(self.webhook) || (self.scope.size() == 2 && 'SystemPrompt' in self.scope && 'Messages' in self.scope)",message="scope: webhook guards do not support scope; they always inspect SystemPrompt + Messages"
 type PromptguardRequest struct {
+	// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	// produces, so access logs and traces can tell which guard acted.
+	// +optional
+	Name *ShortString `json:"name,omitempty"`
+
 	// Custom response message to return to the client. If not specified, defaults to
 	// `The request was rejected due to inappropriate content`.
 	// +optional
@@ -464,6 +469,11 @@ type PromptguardRequest struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.azureContentSafety) || !has(self.azureContentSafety.detectJailbreak)",message="azureContentSafety.detectJailbreak is only supported on request guards"
 // +kubebuilder:validation:XValidation:rule="!has(self.scope) || !has(self.webhook) || (self.scope.size() == 1 && 'Messages' in self.scope)",message="scope: webhook guards do not support a non-default scope; they always inspect the default (Messages)"
 type PromptguardResponse struct {
+	// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	// produces, so access logs and traces can tell which guard acted.
+	// +optional
+	Name *ShortString `json:"name,omitempty"`
+
 	// Custom response message to return to the client. If not specified, defaults to
 	// `The response was rejected due to inappropriate content`.
 	// +optional

@@ -40,6 +40,7 @@ fn record_guardrail(
 	log: Option<&GuardrailLog>,
 	phase: GuardrailPhase,
 	guard: &'static str,
+	name: Option<&Strng>,
 	action: GuardrailAction,
 	detail: Option<GuardDetail>,
 ) {
@@ -48,6 +49,7 @@ fn record_guardrail(
 		entries.push(cel::GuardrailInfo {
 			phase: guardrail_phase(phase),
 			guard: strng::new(guard),
+			name: name.cloned(),
 			action,
 			detail: detail.unwrap_or_default(),
 		});
@@ -55,15 +57,16 @@ fn record_guardrail(
 }
 
 /// Merge `new` into a log shared across many evaluations, such as a realtime connection.
-/// Keeps one entry per phase and guard with the most severe action seen, so a client that keeps
-/// tripping a guard cannot grow the log, and a reject stays visible in the access log.
+/// Keeps one entry per phase, guard kind and guard name with the most severe action seen, so a
+/// client that keeps tripping a guard cannot grow the log, a reject stays visible in the access
+/// log, and two guards of the same kind stay apart when they are named.
 fn merge_most_severe_guardrails(log: &GuardrailLog, new: GuardrailLog) {
 	let Some(new) = new.take() else { return };
 	log.mutate_or_default(|entries| {
 		for e in new {
 			match entries
 				.iter_mut()
-				.find(|x| x.phase == e.phase && x.guard == e.guard)
+				.find(|x| x.phase == e.phase && x.guard == e.guard && x.name == e.name)
 			{
 				Some(x) if e.action > x.action => *x = e,
 				Some(_) => {},
@@ -1103,6 +1106,7 @@ impl Policy {
 			guardrail_log,
 			GuardrailPhase::Request,
 			guard.kind.name(),
+			guard.name.as_ref(),
 			action,
 			detail,
 		);
@@ -2132,6 +2136,7 @@ impl Policy {
 			guardrail_log,
 			GuardrailPhase::Response,
 			guard.kind.name(),
+			guard.name.as_ref(),
 			action,
 			detail,
 		);
@@ -2198,6 +2203,10 @@ enum RegexResult {
 
 #[apply(schema!)]
 pub struct RequestGuard {
+	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	/// produces, so access logs and traces can tell which guard acted.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<Strng>,
 	/// Response returned when the request is rejected.
 	#[serde(default)]
 	pub rejection: RequestRejection,
@@ -2355,6 +2364,7 @@ impl RequestRejection {
 			return rejected;
 		};
 		let guardrails = vec![cel::GuardrailInfo {
+			name: None,
 			phase: guardrail_phase(phase),
 			guard: strng::new(guard),
 			action: GuardrailAction::Reject,
@@ -2761,6 +2771,10 @@ impl Default for RequestRejection {
 
 #[apply(schema!)]
 pub struct ResponseGuard {
+	/// Optional name for this guard. It is recorded on every guardrail evaluation the guard
+	/// produces, so access logs and traces can tell which guard acted.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<Strng>,
 	/// Response returned when the LLM response is rejected.
 	#[serde(default)]
 	pub rejection: RequestRejection,

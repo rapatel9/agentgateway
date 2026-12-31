@@ -8375,6 +8375,7 @@ These types are used by many fields. Fields of these types link here instead of 
 |`<Guardrails>.request[].azureContentSafety.analyzeText.haltOnBlocklistHit`|boolean|When true, further analysis stops if a blocklist is hit|
 |`<Guardrails>.request[].azureContentSafety.detectJailbreak`|object|Detect Text Jailbreak configuration for detecting jailbreak attempts.<br>Only applicable to request guards.|
 |`<Guardrails>.request[].azureContentSafety.detectJailbreak.apiVersion`|string|API version to use (default: "2024-02-15-preview")|
+|`<Guardrails>.request[].name`|string|Optional name for this guard. It is recorded on every guardrail evaluation the guard<br>produces, so access logs and traces can tell which guard acted.|
 |`<Guardrails>.request[].rejection`|object|Response returned when the request is rejected.|
 |`<Guardrails>.request[].rejection.body`|array|Response body returned when content is rejected.|
 |`<Guardrails>.request[].rejection.bodyExpression`|string|CEL expression that computes the response body. Mutually exclusive with `body`.<br>`guardrails[0]` describes the guard that rejected.|
@@ -8437,6 +8438,7 @@ These types are used by many fields. Fields of these types link here instead of 
 |`<Guardrails>.response[].azureContentSafety.analyzeText.haltOnBlocklistHit`|boolean|When true, further analysis stops if a blocklist is hit|
 |`<Guardrails>.response[].azureContentSafety.detectJailbreak`|object|Detect Text Jailbreak configuration for detecting jailbreak attempts.<br>Only applicable to request guards.|
 |`<Guardrails>.response[].azureContentSafety.detectJailbreak.apiVersion`|string|API version to use (default: "2024-02-15-preview")|
+|`<Guardrails>.response[].name`|string|Optional name for this guard. It is recorded on every guardrail evaluation the guard<br>produces, so access logs and traces can tell which guard acted.|
 |`<Guardrails>.response[].rejection`|object|Response returned when the LLM response is rejected.|
 |`<Guardrails>.response[].rejection.body`|array|Response body returned when content is rejected.|
 |`<Guardrails>.response[].rejection.bodyExpression`|string|CEL expression that computes the response body. Mutually exclusive with `body`.<br>`guardrails[0]` describes the guard that rejected.|

@@ -6200,6 +6200,13 @@
     "RequestGuard": {
       "type": "object",
       "properties": {
+        "name": {
+          "description": "Optional name for this guard. It is recorded on every guardrail evaluation the guard\nproduces, so access logs and traces can tell which guard acted.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rejection": {
           "description": "Response returned when the request is rejected.",
           "$ref": "#/$defs/RequestRejection",
@@ -7040,6 +7047,13 @@
     "ResponseGuard": {
       "type": "object",
       "properties": {
+        "name": {
+          "description": "Optional name for this guard. It is recorded on every guardrail evaluation the guard\nproduces, so access logs and traces can tell which guard acted.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rejection": {
           "description": "Response returned when the LLM response is rejected.",
           "$ref": "#/$defs/RequestRejection",

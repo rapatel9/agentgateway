@@ -252,6 +252,7 @@ fn llm(log: &mut RequestLog) {
 	log.guardrails.store(Some(vec![cel::GuardrailInfo {
 		phase: strng::literal!("request"),
 		guard: strng::literal!("regex"),
+		name: Some(strng::literal!("block-ssn")),
 		action: Default::default(),
 		detail: Default::default(),
 	}]));
